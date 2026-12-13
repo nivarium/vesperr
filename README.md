@@ -27,3 +27,13 @@ The repository is being built incrementally. The initial commit establishes the 
 ## Product boundaries
 
 VESPER's customer-facing channel is website chat. Third-party social messaging inboxes are out of scope. Tenant isolation, server-side entitlements and audited administrative access are core requirements.
+
+## API database commands
+
+Run these from the repository root:
+
+- `pnpm --filter @vesper/api db:generate` — generate a migration from the Drizzle schema.
+- `pnpm --filter @vesper/api db:migrate` — apply committed migrations.
+- `pnpm --filter @vesper/api db:studio` — open Drizzle Studio.
+
+The initial migration creates identity, credential, session, business and membership tables. Login is invitation/onboarding oriented: there is deliberately no public self-service account registration endpoint.
