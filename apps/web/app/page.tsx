@@ -9,13 +9,13 @@ export default function HomePage() {
     <main className="shell">
       <nav className="nav">
         <a className="brand" href="/">VESPER<span>.</span></a>
-        <a className="nav-link" href="#platform">Platform</a>
+        <div style={{ display: "flex", gap: 24, alignItems: "center" }}><a className="nav-link" href="#platform">Platform</a><a className="nav-link" href="/apply">Başvuru yap</a></div>
       </nav>
       <section className="hero">
         <p className="eyebrow">MÜŞTERİ İLETİŞİM PLATFORMU</p>
         <h1>Canlı sohbet, yapay zekâ ve otomasyon tek platformda.</h1>
         <p className="intro">Web sitenizin müşteri iletişimini tek platformdan yönetin. Ziyaretçilerinizle bağlantıda kalın, ekibinizle birlikte daha iyi destek sunun.</p>
-        <a className="cta" href="#platform">Platformu keşfedin <span aria-hidden="true">↗</span></a>
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}><a className="cta" href="#platform">Platformu keşfedin <span aria-hidden="true">↗</span></a><a className="cta" href="/apply">Başvuru oluştur <span aria-hidden="true">↗</span></a></div>
         <div className="preview" aria-label="Ürün arayüzü önizlemesi">
           <div className="preview-bar"><i /><i /><i /><span>VESPER çalışma alanı</span></div>
           <div className="preview-body">
