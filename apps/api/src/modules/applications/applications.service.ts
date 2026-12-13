@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import * as argon2 from "argon2";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { DatabaseService } from "../../database/database.service";
-import { applicationCreationLinks, applicationWebsiteSubmissions, applications, businesses, businessMemberships, userCredentials, users } from "../../database/schema";
+import { applicationCreationLinks, applicationWebsiteSubmissions, applications, businesses, businessMemberships, userCredentials, users, websites, websiteDomains } from "../../database/schema";
 
 const allowedPlans = new Set(["free", "standard", "pro", "ultra"]);
 
@@ -83,6 +83,12 @@ export class ApplicationsService {
           .where(eq(users.email, application.email)).limit(1);
         if (existing.length) throw new ConflictException("An account already exists for this email address.");
 
+        const submittedSites = await tx.select().from(applicationWebsiteSubmissions)
+          .where(eq(applicationWebsiteSubmissions.applicationId, application.id));
+        if (!submittedSites.length) {
+          throw new BadRequestException("The approved application has no website submissions.");
+        }
+
         const businessName = application.businessName?.trim() || application.applicantName;
         const baseSlug = businessName.toLowerCase()
           .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
@@ -102,6 +108,30 @@ export class ApplicationsService {
         await tx.insert(businessMemberships).values({
           id: membershipId, businessId, userId, role: "owner", isActive: true, createdAt: now
         });
+
+        for (const submittedSite of submittedSites) {
+          const websiteId = randomUUID();
+          const hostname = submittedSite.normalizedHost.toLowerCase();
+          await tx.insert(websites).values({
+            id: websiteId,
+            businessId,
+            name: hostname,
+            primaryUrl: submittedSite.websiteUrl,
+            status: "pending_review",
+            createdAt: now,
+            updatedAt: now
+          });
+          await tx.insert(websiteDomains).values({
+            id: randomUUID(),
+            websiteId,
+            hostname,
+            isPrimary: true,
+            verificationStatus: "unverified",
+            verificationTokenHash: null,
+            verifiedAt: null,
+            createdAt: now
+          });
+        }
       });
     } catch (error) {
       if (error instanceof ConflictException || error instanceof UnauthorizedException || error instanceof BadRequestException) throw error;
