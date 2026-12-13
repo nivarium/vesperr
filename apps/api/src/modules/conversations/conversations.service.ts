@@ -1,8 +1,8 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { DatabaseService } from "../../database/database.service";
-import { businessMemberships, conversationInternalNotes, conversations, messages, visitors, websites } from "../../database/schema";
+import { businessMemberships, conversationInternalNotes, conversations, messages, visitors, websiteDomains, websites, widgetConfigs } from "../../database/schema";
 
 @Injectable()
 export class ConversationsService {
@@ -121,6 +121,135 @@ export class ConversationsService {
       updatedAt: now
     }).where(eq(conversations.id, conversationId));
     return { id: conversationId, status, updatedAt: now };
+  }
+
+
+  async createPublicConversation(
+    websiteId: string,
+    origin: string | undefined,
+    input: { visitorToken?: string; displayName?: string; email?: string; message?: string }
+  ) {
+    const hostname = this.validateOrigin(origin);
+    await this.assertPublicWidget(websiteId, hostname);
+    const body = this.validateBody(input.message ?? "");
+    const now = new Date();
+    let visitorId: string;
+    let visitorToken = input.visitorToken;
+    if (visitorToken) {
+      const hash = createHash("sha256").update(visitorToken).digest("hex");
+      const found = await this.database.db.select({ id: visitors.id })
+        .from(visitors)
+        .where(and(eq(visitors.websiteId, websiteId), eq(visitors.visitorTokenHash, hash)))
+        .limit(1);
+      if (!found[0]) throw new BadRequestException("Invalid visitor session.");
+      visitorId = found[0].id;
+      await this.database.db.update(visitors).set({
+        lastSeenAt: now,
+        updatedAt: now,
+        ...(input.displayName ? { displayName: input.displayName.slice(0, 160) } : {}),
+        ...(input.email ? { email: input.email.slice(0, 320) } : {})
+      }).where(eq(visitors.id, visitorId));
+    } else {
+      visitorToken = randomBytes(32).toString("hex");
+      visitorId = randomUUID();
+    }
+
+    const conversationId = randomUUID();
+    const messageId = randomUUID();
+    const visitorHash = createHash("sha256").update(visitorToken).digest("hex");
+    await this.database.db.transaction(async (tx) => {
+      if (!input.visitorToken) {
+        await tx.insert(visitors).values({
+          id: visitorId, websiteId, visitorTokenHash: visitorHash,
+          displayName: input.displayName?.slice(0, 160) || null,
+          email: input.email?.slice(0, 320) || null,
+          firstSeenAt: now, lastSeenAt: now, createdAt: now, updatedAt: now
+        });
+      }
+      await tx.insert(conversations).values({
+        id: conversationId, websiteId, visitorId, status: "open",
+        assignedToUserId: null, subject: null, lastMessageAt: now,
+        resolvedAt: null, archivedAt: null, createdAt: now, updatedAt: now
+      });
+      await tx.insert(messages).values({
+        id: messageId, conversationId, senderType: "visitor",
+        senderUserId: null, body, createdAt: now
+      });
+    });
+    return {
+      conversationId,
+      visitorToken: input.visitorToken ? undefined : visitorToken,
+      message: { id: messageId, body, senderType: "visitor", createdAt: now }
+    };
+  }
+
+  async replyFromVisitor(
+    websiteId: string,
+    conversationId: string,
+    origin: string | undefined,
+    visitorToken: string,
+    rawBody: string
+  ) {
+    const hostname = this.validateOrigin(origin);
+    await this.assertPublicWidget(websiteId, hostname);
+    const body = this.validateBody(rawBody);
+    if (typeof visitorToken !== "string" || visitorToken.length < 32 || visitorToken.length > 128) {
+      throw new BadRequestException("A valid visitor token is required.");
+    }
+    const tokenHash = createHash("sha256").update(visitorToken).digest("hex");
+    const rows = await this.database.db.select({
+      conversationId: conversations.id,
+      visitorId: visitors.id
+    }).from(conversations)
+      .innerJoin(visitors, eq(conversations.visitorId, visitors.id))
+      .where(and(
+        eq(conversations.id, conversationId),
+        eq(conversations.websiteId, websiteId),
+        eq(visitors.websiteId, websiteId),
+        eq(visitors.visitorTokenHash, tokenHash)
+      )).limit(1);
+    if (!rows[0]) throw new NotFoundException("Conversation not found.");
+    const now = new Date();
+    const message = {
+      id: randomUUID(), conversationId, senderType: "visitor",
+      senderUserId: null, body, createdAt: now
+    };
+    await this.database.db.transaction(async (tx) => {
+      await tx.insert(messages).values(message);
+      await tx.update(conversations).set({ lastMessageAt: now, updatedAt: now, status: "open", resolvedAt: null })
+        .where(eq(conversations.id, conversationId));
+      await tx.update(visitors).set({ lastSeenAt: now, updatedAt: now })
+        .where(eq(visitors.id, rows[0].visitorId));
+    });
+    return { message };
+  }
+
+  private validateOrigin(origin: string | undefined) {
+    if (!origin) throw new BadRequestException("Website origin is required.");
+    try {
+      const parsed = new URL(origin);
+      if (parsed.protocol !== "https:" && parsed.hostname !== "localhost") throw new Error("HTTPS required");
+      return parsed.hostname.toLowerCase();
+    } catch {
+      throw new BadRequestException("Invalid website origin.");
+    }
+  }
+
+  private async assertPublicWidget(websiteId: string, hostname: string) {
+    const sites = await this.database.db.select({ id: websites.id })
+      .from(websites).where(and(eq(websites.id, websiteId), eq(websites.status, "approved"))).limit(1);
+    if (!sites[0]) throw new NotFoundException("Widget is not available.");
+    const [domains, configs] = await Promise.all([
+      this.database.db.select({ id: websiteDomains.id }).from(websiteDomains).where(and(
+        eq(websiteDomains.websiteId, websiteId),
+        eq(websiteDomains.hostname, hostname),
+        eq(websiteDomains.verificationStatus, "verified")
+      )).limit(1),
+      this.database.db.select({ isEnabled: widgetConfigs.isEnabled }).from(widgetConfigs)
+        .where(eq(widgetConfigs.websiteId, websiteId)).limit(1)
+    ]);
+    if (!domains[0]) throw new BadRequestException("This website origin is not verified.");
+    if (configs[0] && !configs[0].isEnabled) throw new NotFoundException("Widget is disabled.");
   }
 
   private async assertAccess(userId: string, conversationId: string) {
