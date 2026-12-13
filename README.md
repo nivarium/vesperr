@@ -53,3 +53,10 @@ The committed migrations create identity, application, business, membership and 
 The admin role migration seeds the built-in role definitions. It does not create a default administrator or password. After migrations, provision the first administrator from a trusted operator shell with `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD` (16–128 characters), and `DATABASE_URL` set, then run `pnpm --filter @vesper/api admin:bootstrap`. The script refuses to overwrite an existing user and grants only the initial `super_admin` role. Never expose this script through an HTTP endpoint. Approval currently returns the one-time token to the authorized admin response for controlled manual delivery. Automated email delivery is not configured yet.
 
 Passwords are verified with Argon2id-compatible Argon2 hashes. Session tokens are random opaque values; only SHA-256 token hashes are stored in MySQL. Business routes should use `BusinessAuthGuard`; admin sessions will use a separate session type and guard.
+
+
+### Public widget rate limiting
+
+Public widget create, reply, and message-history endpoints use database-backed fixed-window rate limits shared across API instances. Client IPs are HMACed before being included in rate-limit keys; raw IP addresses are not written to the rate-limit table. Set `RATE_LIMIT_HASH_SECRET` to a stable, high-entropy secret in production (if omitted, the API derives the HMAC key from `DATABASE_URL`).
+
+When the API is behind a reverse proxy, set `TRUSTED_PROXY_IPS` to a comma-separated list of trusted proxy IP addresses or CIDRs so Fastify can resolve the actual client IP. Do not trust arbitrary forwarded headers or configure untrusted proxy ranges.
