@@ -305,7 +305,7 @@ export class ConversationsService {
 
   private validateEmail(value: unknown): string | undefined {
     const email = this.validateOptionalText(value, 320, "email");
-    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new BadRequestException("email must be a valid email address.");
     }
     return email?.toLowerCase();
