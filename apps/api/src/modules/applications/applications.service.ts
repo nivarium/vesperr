@@ -1,7 +1,9 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
-import { randomUUID } from "node:crypto";
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { createHash, randomUUID } from "node:crypto";
+import * as argon2 from "argon2";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { DatabaseService } from "../../database/database.service";
-import { applicationWebsiteSubmissions, applications } from "../../database/schema";
+import { applicationCreationLinks, applicationWebsiteSubmissions, applications, businesses, businessMemberships, userCredentials, users } from "../../database/schema";
 
 const allowedPlans = new Set(["free", "standard", "pro", "ultra"]);
 
@@ -33,6 +35,81 @@ function normalizeWebsite(input: string): { url: string; host: string } {
 @Injectable()
 export class ApplicationsService {
   constructor(private readonly database: DatabaseService) {}
+
+  async completeAccount(input: { token: string; password: string }) {
+    if (!input.token || input.token.length > 256 || input.password.length < 12 || input.password.length > 128) {
+      throw new BadRequestException("A valid invitation token and a 12–128 character password are required.");
+    }
+    const tokenHash = createHash("sha256").update(input.token).digest("hex");
+    const now = new Date();
+    const passwordHash = await argon2.hash(input.password, { type: argon2.argon2id });
+    const userId = randomUUID();
+    const businessId = randomUUID();
+    const membershipId = randomUUID();
+
+    try {
+      await this.database.db.transaction(async (tx) => {
+        const links = await tx.select({
+          id: applicationCreationLinks.id,
+          applicationId: applicationCreationLinks.applicationId
+        }).from(applicationCreationLinks)
+          .where(and(
+            eq(applicationCreationLinks.tokenHash, tokenHash),
+            isNull(applicationCreationLinks.consumedAt),
+            gt(applicationCreationLinks.expiresAt, now)
+          )).limit(1);
+        const link = links[0];
+        if (!link) throw new UnauthorizedException("This account-creation link is invalid, expired or already used.");
+
+        const apps = await tx.select().from(applications)
+          .where(eq(applications.id, link.applicationId)).limit(1);
+        const application = apps[0];
+        if (!application || application.status !== "approved") {
+          throw new UnauthorizedException("This application is not approved for account creation.");
+        }
+
+        const [consumeResult] = await tx.update(applicationCreationLinks)
+          .set({ consumedAt: now })
+          .where(and(
+            eq(applicationCreationLinks.id, link.id),
+            isNull(applicationCreationLinks.consumedAt),
+            gt(applicationCreationLinks.expiresAt, now)
+          ));
+        if (!consumeResult || Number((consumeResult as { affectedRows?: number }).affectedRows ?? 0) !== 1) {
+          throw new UnauthorizedException("This account-creation link has already been used.");
+        }
+
+        const existing = await tx.select({ id: users.id }).from(users)
+          .where(eq(users.email, application.email)).limit(1);
+        if (existing.length) throw new ConflictException("An account already exists for this email address.");
+
+        const businessName = application.businessName?.trim() || application.applicantName;
+        const baseSlug = businessName.toLowerCase()
+          .normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 88) || "business";
+        const slug = `${baseSlug}-${businessId.slice(0, 8)}`;
+
+        await tx.insert(users).values({
+          id: userId, email: application.email, displayName: application.applicantName,
+          emailVerifiedAt: null, isActive: true, createdAt: now, updatedAt: now
+        });
+        await tx.insert(userCredentials).values({
+          userId, passwordHash, passwordChangedAt: now, createdAt: now, updatedAt: now
+        });
+        await tx.insert(businesses).values({
+          id: businessId, name: businessName, slug, status: "active", createdAt: now, updatedAt: now
+        });
+        await tx.insert(businessMemberships).values({
+          id: membershipId, businessId, userId, role: "owner", isActive: true, createdAt: now
+        });
+      });
+    } catch (error) {
+      if (error instanceof ConflictException || error instanceof UnauthorizedException || error instanceof BadRequestException) throw error;
+      throw error;
+    }
+
+    return { userId, businessId, email: undefined, status: "created" };
+  }
 
   async submit(input: {
     applicantName: string;
