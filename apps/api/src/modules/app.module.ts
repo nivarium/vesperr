@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { DatabaseModule } from "../database/database.module";
 import { AccountsModule } from "./accounts/accounts.module";
+import { ApplicationsModule } from "./applications/applications.module";
 import { AuthModule } from "./auth/auth.module";
 import { HealthModule } from "./health/health.module";
 
@@ -11,6 +12,7 @@ import { HealthModule } from "./health/health.module";
     DatabaseModule,
     AuthModule,
     AccountsModule,
+    ApplicationsModule,
     HealthModule
   ]
 })
