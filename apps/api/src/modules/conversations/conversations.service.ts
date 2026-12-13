@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from "@nestjs/comm
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { DatabaseService } from "../../database/database.service";
-import { businessMemberships, conversationInternalNotes, conversations, messages, visitors, websiteDomains, websites, widgetConfigs } from "../../database/schema";
+import { businessMemberships, conversationInternalNotes, conversations, messages, users, visitors, websiteDomains, websites, widgetConfigs } from "../../database/schema";
 
 @Injectable()
 export class ConversationsService {
@@ -67,15 +67,28 @@ export class ConversationsService {
         eq(businessMemberships.isActive, true)
       )).limit(1);
     if (!rows[0]) throw new NotFoundException("Conversation not found.");
-    const [conversationMessages, notes] = await Promise.all([
+    const [conversationMessages, notes, assignees] = await Promise.all([
       this.database.db.select().from(messages)
         .where(eq(messages.conversationId, conversationId))
         .orderBy(messages.createdAt),
       this.database.db.select().from(conversationInternalNotes)
         .where(eq(conversationInternalNotes.conversationId, conversationId))
-        .orderBy(conversationInternalNotes.createdAt)
+        .orderBy(conversationInternalNotes.createdAt),
+      this.database.db.select({
+        id: users.id,
+        displayName: users.displayName,
+        email: users.email,
+        role: businessMemberships.role
+      }).from(conversations)
+        .innerJoin(websites, eq(conversations.websiteId, websites.id))
+        .innerJoin(businessMemberships, eq(websites.businessId, businessMemberships.businessId))
+        .innerJoin(users, eq(businessMemberships.userId, users.id))
+        .where(and(
+          eq(conversations.id, conversationId),
+          eq(businessMemberships.isActive, true)
+        )).limit(100)
     ]);
-    return { conversation: rows[0], messages: conversationMessages, internalNotes: notes };
+    return { conversation: rows[0], messages: conversationMessages, internalNotes: notes, assignees };
   }
 
   async sendAgentMessage(userId: string, conversationId: string, rawBody: string) {
