@@ -34,3 +34,8 @@ CREATE TABLE `admin_actions` (
   KEY `admin_actions_target_idx` (`target_type`, `target_id`),
   CONSTRAINT `admin_actions_actor_fk` FOREIGN KEY (`actor_user_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `admin_roles` (`id`, `key`, `name`, `created_at`) VALUES
+('00000000-0000-4000-8000-000000000001', 'super_admin', 'Super Administrator', UTC_TIMESTAMP()),
+('00000000-0000-4000-8000-000000000002', 'admin', 'Administrator', UTC_TIMESTAMP()),
+('00000000-0000-4000-8000-000000000003', 'reviewer', 'Application Reviewer', UTC_TIMESTAMP());
