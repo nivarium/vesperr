@@ -29,6 +29,13 @@
       "when": 1797211800000,
       "tag": "0003_websites",
       "breakpoints": false
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1797215400000,
+      "tag": "0004_widget_configs",
+      "breakpoints": false
     }
   ]
 }
