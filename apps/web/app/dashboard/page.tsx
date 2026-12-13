@@ -106,7 +106,7 @@ export default function DashboardPage() {
                 {websites.map((site) => (
                   <article className="website-row" key={site.id}>
                     <div className="website-monogram" aria-hidden="true">{site.name.slice(0, 1).toUpperCase()}</div>
-                    <div className="website-details"><strong>{site.name}</strong><a href={site.primaryUrl} target="_blank" rel="noreferrer">{site.primaryUrl}</a><small>{site.domains.map((domain) => domain.hostname).join(" · ")}</small></div>
+                    <div className="website-details"><Link href={`/dashboard/websites/${site.id}`}><strong>{site.name}</strong></Link><a href={site.primaryUrl} target="_blank" rel="noreferrer">{site.primaryUrl}</a><small>{site.domains.map((domain) => domain.hostname).join(" · ")}</small></div>
                     <span className={`website-status ${site.status === "approved" ? "is-approved" : ""}`}>{statusLabels[site.status] ?? site.status}</span>
                   </article>
                 ))}
