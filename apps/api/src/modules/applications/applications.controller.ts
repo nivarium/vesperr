@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Post } from "@nestjs/common";
 import { ApplicationsService } from "./applications.service";
 
 type ApplicationBody = {
@@ -25,12 +25,12 @@ export class ApplicationsController {
       (body.businessName !== undefined && typeof body.businessName !== "string") ||
       (body.message !== undefined && typeof body.message !== "string")
     ) {
-      return {
+      throw new BadRequestException({
         error: {
           code: "VALIDATION_ERROR",
           message: "Applicant name, email, plan and website URL list are required."
         }
-      };
+      });
     }
     const result = await this.applications.submit({
       applicantName: body.applicantName,
