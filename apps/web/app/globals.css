@@ -50,3 +50,5 @@ footer { padding: 28px 0; border-top: 1px solid var(--line); color: #888; font-s
 .apply-message,.apply-error { padding:14px; border:1px solid var(--line); line-height:1.6; font-size:13px; }
 .apply-error { border-color:#c77; color:#922; }
 .apply-footnote { color:var(--muted); font-size:12px; line-height:1.6; margin-top:24px; }
+
+.apply-form .apply-footnote { margin:0; padding:0; border:0; }
