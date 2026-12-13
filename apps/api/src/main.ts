@@ -8,9 +8,16 @@ import { DatabaseService } from "./database/database.service";
 import { websiteDomains, websites } from "./database/schema";
 
 async function bootstrap() {
+  const trustedProxyIps = (process.env.TRUSTED_PROXY_IPS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({ logger: true })
+    new FastifyAdapter({
+      logger: true,
+      trustProxy: trustedProxyIps.length > 0 ? trustedProxyIps : false
+    })
   );
 
   app.setGlobalPrefix("api/v1");
