@@ -1,6 +1,8 @@
 import { BadRequestException, Body, Controller, Post } from "@nestjs/common";
 import { ApplicationsService } from "./applications.service";
 
+type ApplicationCompletionBody = { token?: unknown; password?: unknown };
+
 type ApplicationBody = {
   applicantName?: unknown;
   email?: unknown;
@@ -13,6 +15,15 @@ type ApplicationBody = {
 @Controller("applications")
 export class ApplicationsController {
   constructor(private readonly applications: ApplicationsService) {}
+
+  @Post("complete")
+  async complete(@Body() body: ApplicationCompletionBody) {
+    if (typeof body?.token !== "string" || typeof body.password !== "string") {
+      throw new BadRequestException("A valid token and password are required.");
+    }
+    const account = await this.applications.completeAccount({ token: body.token, password: body.password });
+    return { data: { account } };
+  }
 
   @Post()
   async submit(@Body() body: ApplicationBody) {
