@@ -39,12 +39,16 @@ export class AdminApplicationsService {
     let oneTimeLinkToken: string | undefined;
     let expiresAt: Date | undefined;
     await this.database.db.transaction(async (tx) => {
+      const [updateResult] = await tx.update(applications)
+        .set({ status: nextStatus, reviewedAt: now, updatedAt: now })
+        .where(and(eq(applications.id, input.applicationId), eq(applications.status, application.status)));
+      if (Number((updateResult as { affectedRows?: number }).affectedRows ?? 0) !== 1) {
+        throw new BadRequestException("This application was changed by another reviewer. Refresh and try again.");
+      }
       await tx.insert(applicationReviews).values({
         id: randomUUID(), applicationId: input.applicationId, reviewerUserId: input.actorId,
         decision: input.decision, internalNote: input.note?.trim().slice(0, 4000) || null, createdAt: now
       });
-      await tx.update(applications).set({ status: nextStatus, reviewedAt: now, updatedAt: now })
-        .where(eq(applications.id, input.applicationId));
       await tx.insert(adminActions).values({
         id: randomUUID(), actorUserId: input.actorId, action: `application.${input.decision}`,
         targetType: "application", targetId: input.applicationId,
