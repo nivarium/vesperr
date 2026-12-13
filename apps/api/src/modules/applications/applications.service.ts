@@ -117,7 +117,7 @@ export class ApplicationsService {
             businessId,
             name: hostname,
             primaryUrl: submittedSite.websiteUrl,
-            status: "pending_review",
+            status: "approved",
             createdAt: now,
             updatedAt: now
           });
