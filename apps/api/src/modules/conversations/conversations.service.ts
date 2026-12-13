@@ -108,6 +108,32 @@ export class ConversationsService {
     return note;
   }
 
+
+  async assignConversation(userId: string, conversationId: string, assigneeUserId: string | null) {
+    await this.assertAccess(userId, conversationId);
+    if (assigneeUserId !== null) {
+      if (typeof assigneeUserId !== "string" || assigneeUserId.length === 0 || assigneeUserId.length > 36) {
+        throw new BadRequestException("A valid assignee user ID is required.");
+      }
+      const eligible = await this.database.db.select({ userId: businessMemberships.userId })
+        .from(conversations)
+        .innerJoin(websites, eq(conversations.websiteId, websites.id))
+        .innerJoin(businessMemberships, eq(websites.businessId, businessMemberships.businessId))
+        .where(and(
+          eq(conversations.id, conversationId),
+          eq(businessMemberships.userId, assigneeUserId),
+          eq(businessMemberships.isActive, true)
+        )).limit(1);
+      if (!eligible[0]) throw new BadRequestException("Assignee must be an active member of this business.");
+    }
+    const now = new Date();
+    await this.database.db.update(conversations).set({
+      assignedToUserId: assigneeUserId,
+      updatedAt: now
+    }).where(eq(conversations.id, conversationId));
+    return { id: conversationId, assignedToUserId: assigneeUserId, updatedAt: now };
+  }
+
   async updateStatus(userId: string, conversationId: string, status: string) {
     if (!["open", "resolved", "archived"].includes(status)) {
       throw new BadRequestException("Status must be open, resolved, or archived.");
