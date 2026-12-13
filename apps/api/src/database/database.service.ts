@@ -10,8 +10,13 @@ export class DatabaseService implements OnModuleDestroy {
   readonly db: MySql2Database<typeof schema>;
 
   constructor(config: ConfigService) {
+    const connectionUrl = new URL(config.getOrThrow<string>("DATABASE_URL"));
     this.pool = createPool({
-      uri: config.getOrThrow<string>("DATABASE_URL"),
+      host: connectionUrl.hostname,
+      port: Number(connectionUrl.port || 3306),
+      user: decodeURIComponent(connectionUrl.username),
+      password: decodeURIComponent(connectionUrl.password),
+      database: connectionUrl.pathname.replace(/^\//, ""),
       connectionLimit: Number(config.get<string>("DATABASE_POOL_SIZE") ?? 10),
       enableKeepAlive: true,
       timezone: "Z",
