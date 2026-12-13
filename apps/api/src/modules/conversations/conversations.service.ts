@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException, TooManyRequestsException } from "@nestjs/common";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, lt, sql } from "drizzle-orm";
 import { DatabaseService } from "../../database/database.service";
 import { businessMemberships, conversationInternalNotes, conversations, messages, publicWidgetRateLimits, users, visitors, websiteDomains, websites, widgetConfigs } from "../../database/schema";
@@ -316,7 +316,7 @@ export class ConversationsService {
   ) {
     const now = new Date();
     const bucket = Math.floor(now.getTime() / windowMs);
-    const id = createHash("sha256")
+    const id = createHmac("sha256", process.env.RATE_LIMIT_HASH_SECRET ?? process.env.DATABASE_URL ?? "vesper-development-rate-limit-key")
       .update(`${websiteId}:${action}:${clientIp}:${bucket}`)
       .digest("hex");
     const expiresAt = new Date((bucket + 2) * windowMs);
