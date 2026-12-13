@@ -64,3 +64,55 @@ export const businessMemberships = mysqlTable("business_memberships", {
   userIndex: index("business_memberships_user_id_idx").on(table.userId),
   businessIndex: index("business_memberships_business_id_idx").on(table.businessId)
 }));
+
+
+export const applications = mysqlTable("applications", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  applicantName: varchar("applicant_name", { length: 160 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  desiredPlan: varchar("desired_plan", { length: 24 }).notNull(),
+  status: varchar("status", { length: 32 }).notNull().default("submitted"),
+  businessName: varchar("business_name", { length: 180 }),
+  message: varchar("message", { length: 2000 }),
+  reviewedAt: datetime("reviewed_at"),
+  createdAt: datetime("created_at").notNull(),
+  updatedAt: datetime("updated_at").notNull()
+}, (table) => ({
+  emailIndex: index("applications_email_idx").on(table.email),
+  statusIndex: index("applications_status_idx").on(table.status),
+  createdIndex: index("applications_created_at_idx").on(table.createdAt)
+}));
+
+export const applicationWebsiteSubmissions = mysqlTable("application_website_submissions", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  applicationId: varchar("application_id", { length: 36 }).notNull().references(() => applications.id, { onDelete: "cascade" }),
+  websiteUrl: varchar("website_url", { length: 2048 }).notNull(),
+  normalizedHost: varchar("normalized_host", { length: 253 }).notNull(),
+  reviewStatus: varchar("review_status", { length: 32 }).notNull().default("pending"),
+  createdAt: datetime("created_at").notNull()
+}, (table) => ({
+  applicationIndex: index("application_websites_application_id_idx").on(table.applicationId)
+}));
+
+export const applicationReviews = mysqlTable("application_reviews", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  applicationId: varchar("application_id", { length: 36 }).notNull().references(() => applications.id, { onDelete: "cascade" }),
+  reviewerUserId: varchar("reviewer_user_id", { length: 36 }).notNull().references(() => users.id),
+  decision: varchar("decision", { length: 32 }).notNull(),
+  internalNote: varchar("internal_note", { length: 4000 }),
+  createdAt: datetime("created_at").notNull()
+}, (table) => ({
+  applicationIndex: index("application_reviews_application_id_idx").on(table.applicationId)
+}));
+
+export const applicationCreationLinks = mysqlTable("application_creation_links", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  applicationId: varchar("application_id", { length: 36 }).notNull().references(() => applications.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull(),
+  expiresAt: datetime("expires_at").notNull(),
+  consumedAt: datetime("consumed_at"),
+  createdAt: datetime("created_at").notNull()
+}, (table) => ({
+  tokenUnique: uniqueIndex("application_creation_links_token_unique").on(table.tokenHash),
+  applicationIndex: index("application_creation_links_application_id_idx").on(table.applicationId)
+}));
