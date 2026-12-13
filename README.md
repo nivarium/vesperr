@@ -36,12 +36,19 @@ Run these from the repository root:
 - `pnpm --filter @vesper/api db:migrate` — apply committed migrations.
 - `pnpm --filter @vesper/api db:studio` — open Drizzle Studio.
 
-The initial migration creates identity, credential, session, business and membership tables. Login is invitation/onboarding oriented: there is deliberately no public self-service account registration endpoint.
+The committed migrations create identity, application, business, membership and admin-access tables. Login is invitation/onboarding oriented: there is deliberately no public self-service account registration endpoint.
 
 ## Authentication API
 
 - `POST /api/v1/auth/login` — validates credentials and issues a seven-day HttpOnly session cookie.
 - `GET /api/v1/auth/session` — returns the current session identity.
 - `POST /api/v1/auth/logout` — revokes the current session and clears its cookie.
+- `POST /api/v1/admin/auth/login` — issues a separate eight-hour admin session only to users assigned an admin role.
+- `POST /api/v1/admin/auth/logout` — revokes the admin session and clears its cookie.
+- `GET /api/v1/admin/applications` and `GET /api/v1/admin/applications/:id` — admin-only application review.
+- `PATCH /api/v1/admin/applications/:id/decision` — admin-only approve, reject or request-information action.
+- `POST /api/v1/applications/complete` — consumes an approved, single-use account-creation token and creates the user, business and owner membership.
+
+The admin role migration seeds the built-in role definitions, but it intentionally does not create a default administrator or password. Provision the first admin account through a controlled, private operator procedure; never expose a public admin bootstrap endpoint. Approval currently returns the one-time token to the authorized admin response for controlled manual delivery. Automated email delivery is not configured yet.
 
 Passwords are verified with Argon2id-compatible Argon2 hashes. Session tokens are random opaque values; only SHA-256 token hashes are stored in MySQL. Business routes should use `BusinessAuthGuard`; admin sessions will use a separate session type and guard.
