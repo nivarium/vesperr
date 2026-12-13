@@ -85,7 +85,7 @@ export class ApplicationsService {
 
         const businessName = application.businessName?.trim() || application.applicantName;
         const baseSlug = businessName.toLowerCase()
-          .normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+          .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
           .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 88) || "business";
         const slug = `${baseSlug}-${businessId.slice(0, 8)}`;
 
@@ -108,7 +108,7 @@ export class ApplicationsService {
       throw error;
     }
 
-    return { userId, businessId, email: undefined, status: "created" };
+    return { userId, businessId, status: "created" };
   }
 
   async submit(input: {
