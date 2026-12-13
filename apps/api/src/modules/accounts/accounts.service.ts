@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { DatabaseService } from "../../database/database.service";
 import { businesses, businessMemberships } from "../../database/schema";
 
@@ -18,6 +18,9 @@ export class AccountsService {
       })
       .from(businessMemberships)
       .innerJoin(businesses, eq(businessMemberships.businessId, businesses.id))
-      .where(eq(businessMemberships.userId, userId));
+      .where(and(
+        eq(businessMemberships.userId, userId),
+        eq(businessMemberships.isActive, true)
+      ));
   }
 }
