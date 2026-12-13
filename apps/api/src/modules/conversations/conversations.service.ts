@@ -1,11 +1,13 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException, TooManyRequestsException } from "@nestjs/common";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, lt, sql } from "drizzle-orm";
 import { DatabaseService } from "../../database/database.service";
-import { businessMemberships, conversationInternalNotes, conversations, messages, users, visitors, websiteDomains, websites, widgetConfigs } from "../../database/schema";
+import { businessMemberships, conversationInternalNotes, conversations, messages, publicWidgetRateLimits, users, visitors, websiteDomains, websites, widgetConfigs } from "../../database/schema";
 
 @Injectable()
 export class ConversationsService {
+  private cleanupCounter = 0;
+
   constructor(private readonly database: DatabaseService) {}
 
   async listForUser(userId: string, status?: string) {
@@ -166,6 +168,7 @@ export class ConversationsService {
   async createPublicConversation(
     websiteId: string,
     origin: string | undefined,
+    clientIp: string,
     input: { visitorToken?: string; displayName?: string; email?: string; message?: string }
   ) {
     if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -173,6 +176,7 @@ export class ConversationsService {
     }
     const hostname = this.validateOrigin(origin);
     await this.assertPublicWidget(websiteId, hostname);
+    await this.consumePublicRateLimit(websiteId, clientIp, "create", 8, 60_000);
     const body = this.validateBody(input.message ?? "");
     const displayName = this.validateOptionalText(input.displayName, 160, "displayName");
     const email = this.validateEmail(input.email);
@@ -233,10 +237,12 @@ export class ConversationsService {
     websiteId: string,
     conversationId: string,
     origin: string | undefined,
-    visitorToken: string
+    visitorToken: string,
+    clientIp: string
   ) {
     const hostname = this.validateOrigin(origin);
     await this.assertPublicWidget(websiteId, hostname);
+    await this.consumePublicRateLimit(websiteId, clientIp, "read", 60, 60_000);
     this.validateVisitorToken(visitorToken);
     const tokenHash = createHash("sha256").update(visitorToken).digest("hex");
     const authorized = await this.database.db.select({ id: conversations.id })
@@ -264,10 +270,12 @@ export class ConversationsService {
     conversationId: string,
     origin: string | undefined,
     visitorToken: string,
-    rawBody: string
+    rawBody: string,
+    clientIp: string
   ) {
     const hostname = this.validateOrigin(origin);
     await this.assertPublicWidget(websiteId, hostname);
+    await this.consumePublicRateLimit(websiteId, clientIp, "reply", 30, 60_000);
     const body = this.validateBody(rawBody);
     this.validateVisitorToken(visitorToken);
     const tokenHash = createHash("sha256").update(visitorToken).digest("hex");
@@ -296,6 +304,38 @@ export class ConversationsService {
         .where(eq(visitors.id, rows[0].visitorId));
     });
     return { message };
+  }
+
+
+  private async consumePublicRateLimit(
+    websiteId: string,
+    clientIp: string,
+    action: string,
+    maximum: number,
+    windowMs: number
+  ) {
+    const now = new Date();
+    const bucket = Math.floor(now.getTime() / windowMs);
+    const id = createHash("sha256")
+      .update(`${websiteId}:${action}:${clientIp}:${bucket}`)
+      .digest("hex");
+    const expiresAt = new Date((bucket + 2) * windowMs);
+    await this.database.db.insert(publicWidgetRateLimits).values({
+      id, hits: 1, expiresAt, createdAt: now
+    }).onDuplicateKeyUpdate({
+      set: { hits: sql`${publicWidgetRateLimits.hits} + 1` }
+    });
+    const [counter] = await this.database.db.select({ hits: publicWidgetRateLimits.hits })
+      .from(publicWidgetRateLimits)
+      .where(eq(publicWidgetRateLimits.id, id))
+      .limit(1);
+    if (this.cleanupCounter++ % 200 === 0) {
+      await this.database.db.delete(publicWidgetRateLimits)
+        .where(lt(publicWidgetRateLimits.expiresAt, now));
+    }
+    if (!counter || counter.hits > maximum) {
+      throw new TooManyRequestsException("Too many widget requests. Please try again shortly.");
+    }
   }
 
   private validateVisitorToken(value: unknown): asserts value is string {
