@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { apiRequest } from "../../../../../lib/api";
+import { apiRequest, API_BASE_URL } from "../../../../../lib/api";
 
 type Config = {
   isEnabled: boolean;
@@ -77,6 +77,7 @@ export default function WidgetSettingsPage() {
           <p className="eyebrow">WEB SİTESİNE ÖZEL</p>
           <h1>Canlı sohbet widget'ı.</h1>
           <p className="dashboard-intro">Ziyaretçilerinizin göreceği sohbet başlatıcısını ve karşılama metinlerini yönetin.</p>
+          <section className="widget-install"><div><p className="eyebrow">KURULUM</p><h2>Web sitenize ekleyin</h2><p>Bu kodu web sitenizin tüm sayfalarında kapanış &lt;/body&gt; etiketinden önce ekleyin.</p></div><pre><code>{`<script src="${"${API_BASE_URL}"}/widget/loader.js" data-website-id="${"${params.id}"}" async></script>`}</code></pre><button type="button" onClick={() => void navigator.clipboard?.writeText(`<script src="${"${API_BASE_URL}"}/widget/loader.js" data-website-id="${"${params.id}"}" async></script>`)}>Kurulum kodunu kopyala</button></section>
           <form className="widget-settings-form" onSubmit={save}>
             <label className="widget-toggle"><span><strong>Widget etkin</strong><small>Kapalı olduğunda herkese açık widget yapılandırması sunulmaz.</small></span><input type="checkbox" checked={config.isEnabled} onChange={(event) => update("isEnabled", event.target.checked)} /></label>
             <label>Marka rengi<input type="color" value={config.primaryColor} onChange={(event) => update("primaryColor", event.target.value)} /></label>
