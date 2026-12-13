@@ -71,16 +71,17 @@ export default function DashboardPage() {
         <p className="sidebar-caption">ÇALIŞMA ALANI</p>
         <nav className="dashboard-nav" aria-label="Ana menü">
           <a className="active" href="#overview">Genel Bakış</a>
-          <a href="#websites">Web Siteleri</a>
           <Link href="/dashboard/inbox">Gelen Kutusu</Link>
-          <span>Ziyaretçiler <small>Yakında</small></span>
-          <span>Widget Ayarları <small>Yakında</small></span>
-          <span>Yapay Zekâ <small>Yakında</small></span>
-          <span>Otomasyonlar <small>Yakında</small></span>
-          <span>Raporlar <small>Yakında</small></span>
-          <span>Takım <small>Yakında</small></span>
-          <span>Plan ve Faturalandırma <small>Yakında</small></span>
-          <span>Ayarlar <small>Yakında</small></span>
+          <Link href="/dashboard/visitors">Ziyaretçiler ve Müşteriler</Link>
+          <Link href="/dashboard/websites">Web Sitelerim</Link>
+          <Link href="/dashboard/ai">Yapay Zekâ</Link>
+          <Link href="/dashboard/automations">Otomasyonlar</Link>
+          <Link href="/dashboard/reports">Raporlar</Link>
+          <Link href="/dashboard/team">Ekip Yönetimi</Link>
+          <Link href="/dashboard/billing">Plan ve Faturalandırma</Link>
+          <Link href="/dashboard/settings">Ayarlar</Link>
+          <Link href="/dashboard/support">Destek</Link>
+          <Link href="/dashboard/developer">Geliştirici</Link>
         </nav>
         <div className="sidebar-bottom">
           <span>{user?.displayName || user?.email || "Hesap"}</span>
