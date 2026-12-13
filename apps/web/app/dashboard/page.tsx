@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { apiRequest } from "../../lib/api";
 
 type SessionUser = { id: string; email: string; displayName: string | null };
-type Website = { id: string; name: string; primaryUrl: string; status: string; domains: { hostname: string; verificationStatus: string }[] };
+type Website = { businessId: string; id: string; name: string; primaryUrl: string; status: string; domains: { hostname: string; verificationStatus: string }[] };
 type Account = { id: string; name: string; role: string; status: string };
 
 const statusLabels: Record<string, string> = {
@@ -20,6 +20,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [selectedAccountId, setSelectedAccountId] = useState("");
   const [websites, setWebsites] = useState<Website[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -36,6 +37,7 @@ export default function DashboardPage() {
         if (!active) return;
         setUser(session.user);
         setAccounts(accountResult.accounts ?? []);
+        setSelectedAccountId(accountResult.accounts?.[0]?.id ?? "");
         setWebsites(websiteResult.websites ?? []);
       } catch {
         if (active) router.replace("/login");
@@ -46,6 +48,9 @@ export default function DashboardPage() {
     void load();
     return () => { active = false; };
   }, [router]);
+
+  const selectedAccount = accounts.find((account) => account.id === selectedAccountId) ?? accounts[0];
+  const visibleWebsites = websites.filter((site) => site.businessId === selectedAccountId);
 
   async function logout() {
     try {
@@ -84,8 +89,8 @@ export default function DashboardPage() {
       </aside>
       <section className="dashboard-main">
         <header className="dashboard-topbar">
-          <div><span className="topbar-muted">Çalışma alanı</span><strong>{accounts[0]?.name ?? "İşletme hesabı"}</strong></div>
-          <span className="account-role">{accounts[0]?.role ?? "Üye"}</span>
+          <div className="workspace-picker"><span className="topbar-muted">Çalışma alanı</span>{accounts.length > 1 ? <select aria-label="İşletme hesabı seçin" value={selectedAccountId} onChange={(event) => setSelectedAccountId(event.target.value)}>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select> : <strong>{selectedAccount?.name ?? "İşletme hesabı"}</strong>}</div>
+          <span className="account-role">{selectedAccount?.role ?? "Üye"}</span>
         </header>
         <div className="dashboard-content" id="overview">
           <p className="eyebrow">GENEL BAKIŞ</p>
@@ -93,17 +98,17 @@ export default function DashboardPage() {
           <p className="dashboard-intro">Web sitelerinizi ve VESPER çalışma alanınızı buradan yönetin.</p>
           {error && <p className="auth-error" role="alert">{error}</p>}
           <div className="metric-grid">
-            <article><span>Kayıtlı web sitesi</span><strong>{websites.length}</strong><small>Hesabınıza bağlı siteler</small></article>
+            <article><span>Kayıtlı web sitesi</span><strong>{visibleWebsites.length}</strong><small>Seçili hesaba bağlı siteler</small></article>
             <article><span>İşletme hesabı</span><strong>{accounts.length}</strong><small> erişiminiz olan hesap</small></article>
-            <article><span>Onaylı web sitesi</span><strong>{websites.filter((site) => site.status === "approved").length}</strong><small>Yönetici incelemesinden geçen</small></article>
+            <article><span>Onaylı web sitesi</span><strong>{visibleWebsites.filter((site) => site.status === "approved").length}</strong><small>Yönetici incelemesinden geçen</small></article>
           </div>
           <section className="dashboard-section" id="websites">
-            <div className="dashboard-section-heading"><div><p className="eyebrow">WEB SİTESİ YÖNETİMİ</p><h2>Web siteleriniz</h2></div><span>{websites.length} kayıt</span></div>
-            {websites.length === 0 ? (
+            <div className="dashboard-section-heading"><div><p className="eyebrow">WEB SİTESİ YÖNETİMİ</p><h2>Web siteleriniz</h2></div><span>{visibleWebsites.length} kayıt</span></div>
+            {visibleWebsites.length === 0 ? (
               <div className="dashboard-empty"><strong>Henüz web sitesi bulunmuyor.</strong><p>Başvurunuz onaylandığında web siteleriniz burada listelenir.</p></div>
             ) : (
               <div className="website-list">
-                {websites.map((site) => (
+                {visibleWebsites.map((site) => (
                   <article className="website-row" key={site.id}>
                     <div className="website-monogram" aria-hidden="true">{site.name.slice(0, 1).toUpperCase()}</div>
                     <div className="website-details"><Link href={`/dashboard/websites/${site.id}`}><strong>{site.name}</strong></Link><a href={site.primaryUrl} target="_blank" rel="noreferrer">{site.primaryUrl}</a><small>{site.domains.map((domain) => domain.hostname).join(" · ")}</small></div>
