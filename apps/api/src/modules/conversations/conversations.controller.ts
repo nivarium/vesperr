@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Headers, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { BusinessAuthGuard } from "../auth/business-auth.guard";
 import { AuthenticatedUser, CurrentUser } from "../auth/current-user.decorator";
 import { ConversationsService } from "./conversations.service";
@@ -72,6 +72,19 @@ export class ConversationsController {
     @Body() body: { body?: string }
   ) {
     return { data: { note: await this.conversations.addInternalNote(user.id, id, body?.body ?? "") } };
+  }
+
+  @Patch(":id/assignment")
+  @UseGuards(BusinessAuthGuard)
+  async assign(
+    @Param("id") id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { userId?: string | null }
+  ) {
+    if (!body || !Object.prototype.hasOwnProperty.call(body, "userId")) {
+      throw new BadRequestException("userId is required; use null to unassign.");
+    }
+    return { data: { assignment: await this.conversations.assignConversation(user.id, id, body.userId ?? null) } };
   }
 
   @Patch(":id/status")
