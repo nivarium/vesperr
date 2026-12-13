@@ -3,6 +3,7 @@ import {
   datetime,
   index,
   mysqlTable,
+  text,
   uniqueIndex,
   varchar
 } from "drizzle-orm/mysql-core";
@@ -176,4 +177,21 @@ export const websiteDomains = mysqlTable("website_domains", {
 }, (table) => ({
   hostnameIndex: index("website_domains_hostname_idx").on(table.hostname),
   websiteIndex: index("website_domains_website_id_idx").on(table.websiteId)
+}));
+
+
+export const widgetConfigs = mysqlTable("widget_configs", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  websiteId: varchar("website_id", { length: 36 }).notNull().references(() => websites.id, { onDelete: "cascade" }),
+  isEnabled: boolean("is_enabled").notNull().default(true),
+  primaryColor: varchar("primary_color", { length: 7 }).notNull().default("#111111"),
+  position: varchar("position", { length: 16 }).notNull().default("right"),
+  launcherText: varchar("launcher_text", { length: 48 }).notNull().default("Mesaj gönder"),
+  welcomeMessage: varchar("welcome_message", { length: 500 }).notNull().default("Merhaba! Size nasıl yardımcı olabiliriz?"),
+  offlineMessage: varchar("offline_message", { length: 500 }).notNull().default("Mesajınızı bırakın, size en kısa sürede dönüş yapalım."),
+  showBranding: boolean("show_branding").notNull().default(true),
+  createdAt: datetime("created_at").notNull(),
+  updatedAt: datetime("updated_at").notNull()
+}, (table) => ({
+  websiteUnique: uniqueIndex("widget_configs_website_id_unique").on(table.websiteId)
 }));
