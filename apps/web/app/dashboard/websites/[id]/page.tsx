@@ -87,6 +87,7 @@ export default function WebsiteDetailPage() {
           <p className="eyebrow">WEB SİTESİ AYARLARI</p>
           <h1>{website.name}</h1>
           <p className="dashboard-intro"><a href={website.primaryUrl} target="_blank" rel="noreferrer">{website.primaryUrl}</a></p>
+          <p className="website-widget-link"><Link href={`/dashboard/websites/${params.id}/widget`}>Widget ayarlarını yönet →</Link></p>
           <section className="dashboard-section" id="domains">
             <div className="dashboard-section-heading"><div><p className="eyebrow">ALAN ADI GÜVENLİĞİ</p><h2>Alan adı doğrulaması</h2></div></div>
             <p className="dashboard-intro domain-help">Alan adının DNS yönetimine VESPER TXT kaydı ekleyerek bu alan adını kontrol ettiğinizi kanıtlayın. DNS değişikliklerinin yayılması zaman alabilir.</p>
