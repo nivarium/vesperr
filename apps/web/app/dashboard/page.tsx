@@ -1,0 +1,120 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { apiRequest } from "../../lib/api";
+
+type SessionUser = { id: string; email: string; displayName: string | null };
+type Website = { id: string; name: string; primaryUrl: string; status: string; domains: { hostname: string; verificationStatus: string }[] };
+type Account = { id: string; name: string; role: string; status: string };
+
+const statusLabels: Record<string, string> = {
+  approved: "Onaylandı",
+  pending_review: "İncelemede",
+  rejected: "Reddedildi",
+  suspended: "Askıya alındı"
+};
+
+export default function DashboardPage() {
+  const router = useRouter();
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [websites, setWebsites] = useState<Website[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const session = await apiRequest<{ user: SessionUser }>("/auth/session");
+        const [accountResult, websiteResult] = await Promise.all([
+          apiRequest<{ accounts: Account[] }>("/accounts"),
+          apiRequest<{ websites: Website[] }>("/websites")
+        ]);
+        if (!active) return;
+        setUser(session.user);
+        setAccounts(accountResult.accounts ?? []);
+        setWebsites(websiteResult.websites ?? []);
+      } catch {
+        if (active) router.replace("/login");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [router]);
+
+  async function logout() {
+    try {
+      await apiRequest("/auth/logout", { method: "POST" });
+    } finally {
+      router.replace("/login");
+    }
+  }
+
+  if (loading) {
+    return <main className="dashboard-loading"><span className="brand">VESPER<span>.</span></span><p>Çalışma alanınız yükleniyor…</p></main>;
+  }
+
+  return (
+    <main className="dashboard-shell">
+      <aside className="dashboard-sidebar">
+        <Link className="brand" href="/">VESPER<span>.</span></Link>
+        <p className="sidebar-caption">ÇALIŞMA ALANI</p>
+        <nav className="dashboard-nav" aria-label="Ana menü">
+          <a className="active" href="#overview">Genel Bakış</a>
+          <a href="#websites">Web Siteleri</a>
+          <span>Gelen Kutusu <small>Yakında</small></span>
+          <span>Ziyaretçiler <small>Yakında</small></span>
+          <span>Widget Ayarları <small>Yakında</small></span>
+          <span>Yapay Zekâ <small>Yakında</small></span>
+          <span>Otomasyonlar <small>Yakında</small></span>
+          <span>Raporlar <small>Yakında</small></span>
+          <span>Takım <small>Yakında</small></span>
+          <span>Plan ve Faturalandırma <small>Yakında</small></span>
+          <span>Ayarlar <small>Yakında</small></span>
+        </nav>
+        <div className="sidebar-bottom">
+          <span>{user?.displayName || user?.email || "Hesap"}</span>
+          <button onClick={logout}>Oturumu kapat</button>
+        </div>
+      </aside>
+      <section className="dashboard-main">
+        <header className="dashboard-topbar">
+          <div><span className="topbar-muted">Çalışma alanı</span><strong>{accounts[0]?.name ?? "İşletme hesabı"}</strong></div>
+          <span className="account-role">{accounts[0]?.role ?? "Üye"}</span>
+        </header>
+        <div className="dashboard-content" id="overview">
+          <p className="eyebrow">GENEL BAKIŞ</p>
+          <h1>Merhaba{user?.displayName ? `, ${user.displayName}` : ""}.</h1>
+          <p className="dashboard-intro">Web sitelerinizi ve VESPER çalışma alanınızı buradan yönetin.</p>
+          {error && <p className="auth-error" role="alert">{error}</p>}
+          <div className="metric-grid">
+            <article><span>Kayıtlı web sitesi</span><strong>{websites.length}</strong><small>Hesabınıza bağlı siteler</small></article>
+            <article><span>İşletme hesabı</span><strong>{accounts.length}</strong><small> erişiminiz olan hesap</small></article>
+            <article><span>Onaylı web sitesi</span><strong>{websites.filter((site) => site.status === "approved").length}</strong><small>Yönetici incelemesinden geçen</small></article>
+          </div>
+          <section className="dashboard-section" id="websites">
+            <div className="dashboard-section-heading"><div><p className="eyebrow">WEB SİTESİ YÖNETİMİ</p><h2>Web siteleriniz</h2></div><span>{websites.length} kayıt</span></div>
+            {websites.length === 0 ? (
+              <div className="dashboard-empty"><strong>Henüz web sitesi bulunmuyor.</strong><p>Başvurunuz onaylandığında web siteleriniz burada listelenir.</p></div>
+            ) : (
+              <div className="website-list">
+                {websites.map((site) => (
+                  <article className="website-row" key={site.id}>
+                    <div className="website-monogram" aria-hidden="true">{site.name.slice(0, 1).toUpperCase()}</div>
+                    <div className="website-details"><strong>{site.name}</strong><a href={site.primaryUrl} target="_blank" rel="noreferrer">{site.primaryUrl}</a><small>{site.domains.map((domain) => domain.hostname).join(" · ")}</small></div>
+                    <span className={`website-status ${site.status === "approved" ? "is-approved" : ""}`}>{statusLabels[site.status] ?? site.status}</span>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </section>
+    </main>
+  );
+}
