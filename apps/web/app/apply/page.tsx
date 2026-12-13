@@ -11,6 +11,7 @@ export default function ApplyPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     setStatus("sending");
     setMessage("");
     const form = new FormData(event.currentTarget);
@@ -32,7 +33,7 @@ export default function ApplyPage() {
       if (!response.ok) throw new Error(result?.message ?? result?.error?.message ?? "Başvuru gönderilemedi.");
       setStatus("success");
       setMessage("Başvurunuz alındı. VESPER ekibi web sitelerinizi inceleyip sizinle iletişime geçecek.");
-      (event.currentTarget as HTMLFormElement).reset();
+      formElement.reset();
       setWebsites("");
     } catch (error) {
       setStatus("error");
