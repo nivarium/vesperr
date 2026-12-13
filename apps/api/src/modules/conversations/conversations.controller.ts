@@ -1,7 +1,8 @@
-import { BadRequestException, Body, Controller, Get, Headers, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Headers, Param, Patch, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { BusinessAuthGuard } from "../auth/business-auth.guard";
 import { AuthenticatedUser, CurrentUser } from "../auth/current-user.decorator";
 import { ConversationsService } from "./conversations.service";
+import type { FastifyRequest } from "fastify";
 
 @Controller("conversations")
 export class ConversationsController {
@@ -14,10 +15,11 @@ export class ConversationsController {
     @Param("websiteId") websiteId: string,
     @Param("conversationId") conversationId: string,
     @Headers("origin") origin: string | undefined,
-    @Headers("x-vesper-visitor-token") visitorToken: string | undefined
+    @Headers("x-vesper-visitor-token") visitorToken: string | undefined,
+    @Req() request: FastifyRequest
   ) {
     return { data: { messages: await this.conversations.getPublicMessages(
-      websiteId, conversationId, origin, visitorToken ?? ""
+      websiteId, conversationId, origin, visitorToken ?? "", request.ip
     ) } };
   }
 
@@ -25,9 +27,10 @@ export class ConversationsController {
   async createPublicConversation(
     @Param("websiteId") websiteId: string,
     @Headers("origin") origin: string | undefined,
-    @Body() body: { visitorToken?: string; displayName?: string; email?: string; message?: string }
+    @Body() body: { visitorToken?: string; displayName?: string; email?: string; message?: string },
+    @Req() request: FastifyRequest
   ) {
-    return { data: await this.conversations.createPublicConversation(websiteId, origin, body ?? {}) };
+    return { data: await this.conversations.createPublicConversation(websiteId, origin, request.ip, body ?? {}) };
   }
 
   @Post("public/widget/:websiteId/conversations/:conversationId/messages")
@@ -35,10 +38,11 @@ export class ConversationsController {
     @Param("websiteId") websiteId: string,
     @Param("conversationId") conversationId: string,
     @Headers("origin") origin: string | undefined,
-    @Body() body: { visitorToken?: string; body?: string }
+    @Body() body: { visitorToken?: string; body?: string },
+    @Req() request: FastifyRequest
   ) {
     return { data: await this.conversations.replyFromVisitor(
-      websiteId, conversationId, origin, body?.visitorToken ?? "", body?.body ?? ""
+      websiteId, conversationId, origin, body?.visitorToken ?? "", body?.body ?? "", request.ip
     ) };
   }
 
