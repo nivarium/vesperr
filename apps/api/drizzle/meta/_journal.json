@@ -15,6 +15,13 @@
       "when": 1797204600000,
       "tag": "0001_applications",
       "breakpoints": false
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797208200000,
+      "tag": "0002_admin_access",
+      "breakpoints": false
     }
   ]
 }
