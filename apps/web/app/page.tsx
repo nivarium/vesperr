@@ -9,7 +9,7 @@ export default function HomePage() {
     <main className="shell">
       <nav className="nav">
         <a className="brand" href="/">VESPER<span>.</span></a>
-        <div style={{ display: "flex", gap: 24, alignItems: "center" }}><a className="nav-link" href="#platform">Platform</a><a className="nav-link" href="/apply">Başvuru yap</a></div>
+        <div style={{ display: "flex", gap: 24, alignItems: "center" }}><a className="nav-link" href="#platform">Platform</a><a className="nav-link" href="/login">Giriş yap</a><a className="nav-link" href="/apply">Başvuru yap</a></div>
       </nav>
       <section className="hero">
         <p className="eyebrow">MÜŞTERİ İLETİŞİM PLATFORMU</p>
