@@ -4,6 +4,7 @@ import { DatabaseModule } from "../database/database.module";
 import { AccountsModule } from "./accounts/accounts.module";
 import { ApplicationsModule } from "./applications/applications.module";
 import { AdminApplicationsModule } from "./admin-applications/admin-applications.module";
+import { AdminWebsitesModule } from "./admin-websites/admin-websites.module";
 import { AuthModule } from "./auth/auth.module";
 import { HealthModule } from "./health/health.module";
 
@@ -15,6 +16,7 @@ import { HealthModule } from "./health/health.module";
     AccountsModule,
     ApplicationsModule,
     AdminApplicationsModule,
+    AdminWebsitesModule,
     HealthModule
   ]
 })
