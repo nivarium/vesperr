@@ -183,6 +183,39 @@ export class ConversationsService {
     };
   }
 
+
+  async getPublicMessages(
+    websiteId: string,
+    conversationId: string,
+    origin: string | undefined,
+    visitorToken: string
+  ) {
+    const hostname = this.validateOrigin(origin);
+    await this.assertPublicWidget(websiteId, hostname);
+    if (typeof visitorToken !== "string" || visitorToken.length < 32 || visitorToken.length > 128) {
+      throw new BadRequestException("A valid visitor token is required.");
+    }
+    const tokenHash = createHash("sha256").update(visitorToken).digest("hex");
+    const authorized = await this.database.db.select({ id: conversations.id })
+      .from(conversations)
+      .innerJoin(visitors, eq(conversations.visitorId, visitors.id))
+      .where(and(
+        eq(conversations.id, conversationId),
+        eq(conversations.websiteId, websiteId),
+        eq(visitors.visitorTokenHash, tokenHash)
+      )).limit(1);
+    if (!authorized[0]) throw new NotFoundException("Conversation not found.");
+    return this.database.db.select({
+      id: messages.id,
+      senderType: messages.senderType,
+      body: messages.body,
+      createdAt: messages.createdAt
+    }).from(messages)
+      .where(eq(messages.conversationId, conversationId))
+      .orderBy(messages.createdAt)
+      .limit(200);
+  }
+
   async replyFromVisitor(
     websiteId: string,
     conversationId: string,
