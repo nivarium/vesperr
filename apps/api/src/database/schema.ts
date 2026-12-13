@@ -150,3 +150,30 @@ export const adminActions = mysqlTable("admin_actions", {
   actorIndex: index("admin_actions_actor_idx").on(table.actorUserId),
   targetIndex: index("admin_actions_target_idx").on(table.targetType, table.targetId)
 }));
+
+
+export const websites = mysqlTable("websites", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  businessId: varchar("business_id", { length: 36 }).notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 180 }).notNull(),
+  primaryUrl: varchar("primary_url", { length: 2048 }).notNull(),
+  status: varchar("status", { length: 32 }).notNull().default("pending_review"),
+  createdAt: datetime("created_at").notNull(),
+  updatedAt: datetime("updated_at").notNull()
+}, (table) => ({
+  businessIndex: index("websites_business_id_idx").on(table.businessId)
+}));
+
+export const websiteDomains = mysqlTable("website_domains", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  websiteId: varchar("website_id", { length: 36 }).notNull().references(() => websites.id, { onDelete: "cascade" }),
+  hostname: varchar("hostname", { length: 253 }).notNull(),
+  isPrimary: boolean("is_primary").notNull().default(false),
+  verificationStatus: varchar("verification_status", { length: 32 }).notNull().default("unverified"),
+  verificationTokenHash: varchar("verification_token_hash", { length: 64 }),
+  verifiedAt: datetime("verified_at"),
+  createdAt: datetime("created_at").notNull()
+}, (table) => ({
+  hostnameUnique: uniqueIndex("website_domains_hostname_unique").on(table.hostname),
+  websiteIndex: index("website_domains_website_id_idx").on(table.websiteId)
+}));
