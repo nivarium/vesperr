@@ -48,7 +48,8 @@ The committed migrations create identity, application, business, membership and 
 - `GET /api/v1/admin/applications` and `GET /api/v1/admin/applications/:id` — admin-only application review.
 - `PATCH /api/v1/admin/applications/:id/decision` — admin-only approve, reject or request-information action.
 - `POST /api/v1/applications/complete` — consumes an approved, single-use account-creation token and creates the user, business and owner membership.
+- `/create-account` — frontend screen for entering the one-time token and setting a password.
 
-The admin role migration seeds the built-in role definitions, but it intentionally does not create a default administrator or password. Provision the first admin account through a controlled, private operator procedure; never expose a public admin bootstrap endpoint. Approval currently returns the one-time token to the authorized admin response for controlled manual delivery. Automated email delivery is not configured yet.
+The admin role migration seeds the built-in role definitions. It does not create a default administrator or password. After migrations, provision the first administrator from a trusted operator shell with `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_PASSWORD` (16–128 characters), and `DATABASE_URL` set, then run `pnpm --filter @vesper/api admin:bootstrap`. The script refuses to overwrite an existing user and grants only the initial `super_admin` role. Never expose this script through an HTTP endpoint. Approval currently returns the one-time token to the authorized admin response for controlled manual delivery. Automated email delivery is not configured yet.
 
 Passwords are verified with Argon2id-compatible Argon2 hashes. Session tokens are random opaque values; only SHA-256 token hashes are stored in MySQL. Business routes should use `BusinessAuthGuard`; admin sessions will use a separate session type and guard.
