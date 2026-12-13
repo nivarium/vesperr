@@ -11,6 +11,12 @@ async function bootstrap() {
   );
 
   app.setGlobalPrefix("api/v1");
+  app.enableCors({
+    origin: process.env.APP_URL ?? "http://localhost:3000",
+    credentials: true,
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"]
+  });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.enableShutdownHooks();
 
