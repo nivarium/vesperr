@@ -195,3 +195,60 @@ export const widgetConfigs = mysqlTable("widget_configs", {
 }, (table) => ({
   websiteUnique: uniqueIndex("widget_configs_website_id_unique").on(table.websiteId)
 }));
+
+
+export const visitors = mysqlTable("visitors", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  websiteId: varchar("website_id", { length: 36 }).notNull().references(() => websites.id, { onDelete: "cascade" }),
+  visitorTokenHash: varchar("visitor_token_hash", { length: 64 }).notNull(),
+  displayName: varchar("display_name", { length: 160 }),
+  email: varchar("email", { length: 320 }),
+  firstSeenAt: datetime("first_seen_at").notNull(),
+  lastSeenAt: datetime("last_seen_at").notNull(),
+  createdAt: datetime("created_at").notNull(),
+  updatedAt: datetime("updated_at").notNull()
+}, (table) => ({
+  tokenUnique: uniqueIndex("visitors_token_hash_unique").on(table.visitorTokenHash),
+  websiteIndex: index("visitors_website_id_idx").on(table.websiteId),
+  emailIndex: index("visitors_email_idx").on(table.email)
+}));
+
+export const conversations = mysqlTable("conversations", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  websiteId: varchar("website_id", { length: 36 }).notNull().references(() => websites.id, { onDelete: "cascade" }),
+  visitorId: varchar("visitor_id", { length: 36 }).notNull().references(() => visitors.id, { onDelete: "cascade" }),
+  status: varchar("status", { length: 24 }).notNull().default("open"),
+  assignedToUserId: varchar("assigned_to_user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  subject: varchar("subject", { length: 180 }),
+  lastMessageAt: datetime("last_message_at").notNull(),
+  resolvedAt: datetime("resolved_at"),
+  archivedAt: datetime("archived_at"),
+  createdAt: datetime("created_at").notNull(),
+  updatedAt: datetime("updated_at").notNull()
+}, (table) => ({
+  websiteStatusIndex: index("conversations_website_status_idx").on(table.websiteId, table.status, table.lastMessageAt),
+  visitorIndex: index("conversations_visitor_id_idx").on(table.visitorId),
+  assigneeIndex: index("conversations_assigned_user_idx").on(table.assignedToUserId)
+}));
+
+export const messages = mysqlTable("messages", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  conversationId: varchar("conversation_id", { length: 36 }).notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  senderType: varchar("sender_type", { length: 24 }).notNull(),
+  senderUserId: varchar("sender_user_id", { length: 36 }).references(() => users.id, { onDelete: "set null" }),
+  body: text("body").notNull(),
+  createdAt: datetime("created_at").notNull()
+}, (table) => ({
+  conversationCreatedIndex: index("messages_conversation_created_idx").on(table.conversationId, table.createdAt)
+}));
+
+export const conversationInternalNotes = mysqlTable("conversation_internal_notes", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  conversationId: varchar("conversation_id", { length: 36 }).notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  authorUserId: varchar("author_user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  createdAt: datetime("created_at").notNull(),
+  updatedAt: datetime("updated_at").notNull()
+}, (table) => ({
+  conversationCreatedIndex: index("conversation_notes_conversation_created_idx").on(table.conversationId, table.createdAt)
+}));
