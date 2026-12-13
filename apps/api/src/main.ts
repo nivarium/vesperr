@@ -48,7 +48,7 @@ async function bootstrap() {
     },
     credentials: true,
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"]
+    allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key", "X-Vesper-Visitor-Token"]
   });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.enableShutdownHooks();
