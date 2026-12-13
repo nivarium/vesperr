@@ -39,6 +39,7 @@ export async function GET() {
     var messages = document.createElement("div"); messages.className = "vw-messages";
     var welcome = document.createElement("div"); welcome.className = "vw-welcome"; welcome.textContent = config.welcomeMessage; messages.appendChild(welcome);
     var error = document.createElement("div"); error.className = "vw-error";
+    var knownMessages = {}; var pollTimer = null;
     var form = document.createElement("form"); form.className = "vw-form";
     var input = document.createElement("input"); input.className = "vw-input"; input.placeholder = "Mesajınızı yazın…"; input.maxLength = 5000; input.required = true; input.setAttribute("aria-label","Mesajınız");
     var send = document.createElement("button"); send.className = "vw-send"; send.type = "submit"; send.textContent = "Gönder";
@@ -47,10 +48,11 @@ export async function GET() {
     if (config.showBranding) { var brand = document.createElement("div"); brand.className = "vw-brand"; brand.textContent = "Powered by VESPER"; panel.appendChild(brand); }
     var launch = document.createElement("button"); launch.className = "vw-launch"; launch.type = "button"; launch.textContent = config.launcherText;
     launch.setAttribute("aria-expanded","false");
-    launch.addEventListener("click", function () { var open = panel.classList.toggle("open"); launch.setAttribute("aria-expanded", String(open)); if (open) input.focus(); });
+    launch.addEventListener("click", function () { var open = panel.classList.toggle("open"); launch.setAttribute("aria-expanded", String(open)); if (open) { input.focus(); pollMessages(); if (!pollTimer) pollTimer = window.setInterval(pollMessages, 4000); } else if (pollTimer) { window.clearInterval(pollTimer); pollTimer = null; } });
     root.appendChild(panel); root.appendChild(launch); document.body.appendChild(root);
 
-    function addMessage(text, mine) { var item = document.createElement("div"); item.className = "vw-msg" + (mine ? " mine" : ""); item.textContent = text; messages.appendChild(item); messages.scrollTop = messages.scrollHeight; }
+    function addMessage(text, mine, id) { if (id && knownMessages[id]) return; if (id) knownMessages[id] = true; var item = document.createElement("div"); item.className = "vw-msg" + (mine ? " mine" : ""); item.textContent = text; messages.appendChild(item); messages.scrollTop = messages.scrollHeight; }
+    function pollMessages() { if (!state.conversationId || !state.visitorToken) return; request("/conversations/public/widget/" + encodeURIComponent(websiteId) + "/conversations/" + encodeURIComponent(state.conversationId) + "/messages", { headers: { "X-Vesper-Visitor-Token": state.visitorToken } }).then(function (result) { (result.messages || []).forEach(function (message) { if (message.senderType === "agent") addMessage(message.body, false, message.id); }); }).catch(function () {}); }
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       var body = input.value.trim();
@@ -73,7 +75,7 @@ export async function GET() {
           return result;
         });
       }
-      operation.then(function () { addMessage(body, true); input.value = ""; })
+      operation.then(function (result) { var sent = result.message || result; addMessage(body, true, sent.id); input.value = ""; pollMessages(); })
         .catch(function (cause) { error.textContent = cause.message || config.offlineMessage; })
         .finally(function () { state.sending = false; send.disabled = false; });
     });
