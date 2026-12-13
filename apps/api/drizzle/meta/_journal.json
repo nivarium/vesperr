@@ -43,6 +43,13 @@
       "when": 1797219000000,
       "tag": "0005_conversations",
       "breakpoints": false
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1797193067515,
+      "tag": "0006_public_widget_rate_limits",
+      "breakpoints": false
     }
   ]
 }
