@@ -159,3 +159,19 @@ footer { padding: 28px 0; border-top: 1px solid var(--line); color: #888; font-s
 
 .workspace-picker { display:grid; gap:4px; }
 .workspace-picker select { max-width:min(360px,55vw); padding:0; border:0; background:transparent; color:#111; font:inherit; font-size:12px; font-weight:700; outline-offset:4px; }
+
+
+.website-widget-link { margin-top:24px; font-size:12px; }
+.website-widget-link a { color:#111; text-decoration:underline; text-underline-offset:4px; }
+.widget-settings-form { display:grid; gap:18px; max-width:680px; margin-top:30px; }
+.widget-settings-form > label:not(.widget-toggle) { display:grid; gap:8px; color:#333; font-size:12px; font-weight:700; }
+.widget-settings-form input:not([type="checkbox"]),.widget-settings-form select,.widget-settings-form textarea { width:100%; padding:12px 13px; border:1px solid #d8d8d8; border-radius:3px; background:#fff; color:#111; font:inherit; font-size:13px; font-weight:400; }
+.widget-settings-form input[type="color"] { width:76px !important; height:42px; padding:4px !important; }
+.widget-settings-form textarea { resize:vertical; line-height:1.6; }
+.widget-toggle { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:16px; border:1px solid var(--line); background:#fff; }
+.widget-toggle span { display:grid; gap:5px; }
+.widget-toggle strong { font-size:12px; }
+.widget-toggle small { color:#888; font-size:11px; line-height:1.5; }
+.widget-toggle input { width:18px; height:18px; accent-color:#111; }
+.widget-settings-form > button { justify-self:start; min-width:180px; padding:14px 18px; border:0; background:#111; color:#fff; font:inherit; font-size:12px; cursor:pointer; }
+.widget-settings-form > button:disabled { opacity:.55; cursor:wait; }
