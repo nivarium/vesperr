@@ -2,6 +2,7 @@ import {
   boolean,
   datetime,
   index,
+  int,
   mysqlTable,
   text,
   uniqueIndex,
@@ -251,4 +252,14 @@ export const conversationInternalNotes = mysqlTable("conversation_internal_notes
   updatedAt: datetime("updated_at").notNull()
 }, (table) => ({
   conversationCreatedIndex: index("conversation_notes_conversation_created_idx").on(table.conversationId, table.createdAt)
+}));
+
+
+export const publicWidgetRateLimits = mysqlTable("public_widget_rate_limits", {
+  id: varchar("id", { length: 64 }).primaryKey(),
+  hits: int("hits", { unsigned: true }).notNull(),
+  expiresAt: datetime("expires_at").notNull(),
+  createdAt: datetime("created_at").notNull()
+}, (table) => ({
+  expiryIndex: index("public_widget_rate_limits_expires_at_idx").on(table.expiresAt)
 }));
