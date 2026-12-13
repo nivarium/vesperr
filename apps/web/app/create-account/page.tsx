@@ -1,11 +1,16 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
 
 export default function CreateAccountPage() {
   const [token, setToken] = useState("");
+
+  useEffect(() => {
+    const suppliedToken = new URLSearchParams(window.location.search).get("token");
+    if (suppliedToken) setToken(suppliedToken);
+  }, []);
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
