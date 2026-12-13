@@ -129,12 +129,18 @@ export class ConversationsService {
     origin: string | undefined,
     input: { visitorToken?: string; displayName?: string; email?: string; message?: string }
   ) {
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw new BadRequestException("Invalid conversation payload.");
+    }
     const hostname = this.validateOrigin(origin);
     await this.assertPublicWidget(websiteId, hostname);
     const body = this.validateBody(input.message ?? "");
+    const displayName = this.validateOptionalText(input.displayName, 160, "displayName");
+    const email = this.validateEmail(input.email);
+    let visitorToken = input.visitorToken;
+    if (visitorToken !== undefined) this.validateVisitorToken(visitorToken);
     const now = new Date();
     let visitorId: string;
-    let visitorToken = input.visitorToken;
     if (visitorToken) {
       const hash = createHash("sha256").update(visitorToken).digest("hex");
       const found = await this.database.db.select({ id: visitors.id })
@@ -146,8 +152,8 @@ export class ConversationsService {
       await this.database.db.update(visitors).set({
         lastSeenAt: now,
         updatedAt: now,
-        ...(input.displayName ? { displayName: input.displayName.slice(0, 160) } : {}),
-        ...(input.email ? { email: input.email.slice(0, 320) } : {})
+        ...(displayName ? { displayName } : {}),
+        ...(email ? { email } : {})
       }).where(eq(visitors.id, visitorId));
     } else {
       visitorToken = randomBytes(32).toString("hex");
@@ -161,8 +167,8 @@ export class ConversationsService {
       if (!input.visitorToken) {
         await tx.insert(visitors).values({
           id: visitorId, websiteId, visitorTokenHash: visitorHash,
-          displayName: input.displayName?.slice(0, 160) || null,
-          email: input.email?.slice(0, 320) || null,
+          displayName: displayName ?? null,
+          email: email ?? null,
           firstSeenAt: now, lastSeenAt: now, createdAt: now, updatedAt: now
         });
       }
@@ -192,9 +198,7 @@ export class ConversationsService {
   ) {
     const hostname = this.validateOrigin(origin);
     await this.assertPublicWidget(websiteId, hostname);
-    if (typeof visitorToken !== "string" || visitorToken.length < 32 || visitorToken.length > 128) {
-      throw new BadRequestException("A valid visitor token is required.");
-    }
+    this.validateVisitorToken(visitorToken);
     const tokenHash = createHash("sha256").update(visitorToken).digest("hex");
     const authorized = await this.database.db.select({ id: conversations.id })
       .from(conversations)
@@ -226,9 +230,7 @@ export class ConversationsService {
     const hostname = this.validateOrigin(origin);
     await this.assertPublicWidget(websiteId, hostname);
     const body = this.validateBody(rawBody);
-    if (typeof visitorToken !== "string" || visitorToken.length < 32 || visitorToken.length > 128) {
-      throw new BadRequestException("A valid visitor token is required.");
-    }
+    this.validateVisitorToken(visitorToken);
     const tokenHash = createHash("sha256").update(visitorToken).digest("hex");
     const rows = await this.database.db.select({
       conversationId: conversations.id,
@@ -255,6 +257,32 @@ export class ConversationsService {
         .where(eq(visitors.id, rows[0].visitorId));
     });
     return { message };
+  }
+
+  private validateVisitorToken(value: unknown): asserts value is string {
+    if (typeof value !== "string" || !/^[a-f0-9]{64}$/i.test(value)) {
+      throw new BadRequestException("A valid visitor token is required.");
+    }
+  }
+
+  private validateOptionalText(value: unknown, maxLength: number, field: string): string | undefined {
+    if (value === undefined || value === null || value === "") return undefined;
+    if (typeof value !== "string") {
+      throw new BadRequestException(`${field} must be a string.`);
+    }
+    const normalized = value.trim();
+    if (normalized.length === 0 || normalized.length > maxLength) {
+      throw new BadRequestException(`${field} must contain 1-${maxLength} characters.`);
+    }
+    return normalized;
+  }
+
+  private validateEmail(value: unknown): string | undefined {
+    const email = this.validateOptionalText(value, 320, "email");
+    if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+      throw new BadRequestException("email must be a valid email address.");
+    }
+    return email?.toLowerCase();
   }
 
   private validateOrigin(origin: string | undefined) {
