@@ -8,6 +8,19 @@ export class ConversationsController {
   constructor(private readonly conversations: ConversationsService) {}
 
 
+
+  @Get("public/widget/:websiteId/conversations/:conversationId/messages")
+  async publicMessages(
+    @Param("websiteId") websiteId: string,
+    @Param("conversationId") conversationId: string,
+    @Headers("origin") origin: string | undefined,
+    @Headers("x-vesper-visitor-token") visitorToken: string | undefined
+  ) {
+    return { data: { messages: await this.conversations.getPublicMessages(
+      websiteId, conversationId, origin, visitorToken ?? ""
+    ) } };
+  }
+
   @Post("public/widget/:websiteId/conversations")
   async createPublicConversation(
     @Param("websiteId") websiteId: string,
