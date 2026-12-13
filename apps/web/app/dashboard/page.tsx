@@ -72,7 +72,7 @@ export default function DashboardPage() {
         <nav className="dashboard-nav" aria-label="Ana menü">
           <a className="active" href="#overview">Genel Bakış</a>
           <a href="#websites">Web Siteleri</a>
-          <span>Gelen Kutusu <small>Yakında</small></span>
+          <Link href="/dashboard/inbox">Gelen Kutusu</Link>
           <span>Ziyaretçiler <small>Yakında</small></span>
           <span>Widget Ayarları <small>Yakında</small></span>
           <span>Yapay Zekâ <small>Yakında</small></span>
