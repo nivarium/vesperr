@@ -155,3 +155,7 @@ footer { padding: 28px 0; border-top: 1px solid var(--line); color: #888; font-s
 .dns-instructions code { font-family:ui-monospace,SFMono-Regular,monospace; }
 .website-details > a:first-child { font-size:13px; }
 .website-details > a:first-child:hover { text-decoration:underline; text-underline-offset:3px; }
+
+
+.workspace-picker { display:grid; gap:4px; }
+.workspace-picker select { max-width:min(360px,55vw); padding:0; border:0; background:transparent; color:#111; font:inherit; font-size:12px; font-weight:700; outline-offset:4px; }
