@@ -37,3 +37,11 @@ Run these from the repository root:
 - `pnpm --filter @vesper/api db:studio` — open Drizzle Studio.
 
 The initial migration creates identity, credential, session, business and membership tables. Login is invitation/onboarding oriented: there is deliberately no public self-service account registration endpoint.
+
+## Authentication API
+
+- `POST /api/v1/auth/login` — validates credentials and issues a seven-day HttpOnly session cookie.
+- `GET /api/v1/auth/session` — returns the current session identity.
+- `POST /api/v1/auth/logout` — revokes the current session and clears its cookie.
+
+Passwords are verified with Argon2id-compatible Argon2 hashes. Session tokens are random opaque values; only SHA-256 token hashes are stored in MySQL. Business routes should use `BusinessAuthGuard`; admin sessions will use a separate session type and guard.
