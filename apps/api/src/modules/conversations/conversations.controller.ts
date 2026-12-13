@@ -1,24 +1,48 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { BusinessAuthGuard } from "../auth/business-auth.guard";
 import { AuthenticatedUser, CurrentUser } from "../auth/current-user.decorator";
 import { ConversationsService } from "./conversations.service";
 
 @Controller("conversations")
-@UseGuards(BusinessAuthGuard)
 export class ConversationsController {
   constructor(private readonly conversations: ConversationsService) {}
 
+
+  @Post("public/widget/:websiteId/conversations")
+  async createPublicConversation(
+    @Param("websiteId") websiteId: string,
+    @Headers("origin") origin: string | undefined,
+    @Body() body: { visitorToken?: string; displayName?: string; email?: string; message?: string }
+  ) {
+    return { data: await this.conversations.createPublicConversation(websiteId, origin, body ?? {}) };
+  }
+
+  @Post("public/widget/:websiteId/conversations/:conversationId/messages")
+  async visitorReply(
+    @Param("websiteId") websiteId: string,
+    @Param("conversationId") conversationId: string,
+    @Headers("origin") origin: string | undefined,
+    @Body() body: { visitorToken?: string; body?: string }
+  ) {
+    return { data: await this.conversations.replyFromVisitor(
+      websiteId, conversationId, origin, body?.visitorToken ?? "", body?.body ?? ""
+    ) };
+  }
+
   @Get()
+  @UseGuards(BusinessAuthGuard)
   async list(@CurrentUser() user: AuthenticatedUser, @Query("status") status?: string) {
     return { data: { conversations: await this.conversations.listForUser(user.id, status) } };
   }
 
   @Get(":id")
+  @UseGuards(BusinessAuthGuard)
   async detail(@Param("id") id: string, @CurrentUser() user: AuthenticatedUser) {
     return { data: await this.conversations.getForUser(user.id, id) };
   }
 
   @Post(":id/messages")
+  @UseGuards(BusinessAuthGuard)
   async sendMessage(
     @Param("id") id: string,
     @CurrentUser() user: AuthenticatedUser,
@@ -28,6 +52,7 @@ export class ConversationsController {
   }
 
   @Post(":id/notes")
+  @UseGuards(BusinessAuthGuard)
   async addNote(
     @Param("id") id: string,
     @CurrentUser() user: AuthenticatedUser,
@@ -37,6 +62,7 @@ export class ConversationsController {
   }
 
   @Patch(":id/status")
+  @UseGuards(BusinessAuthGuard)
   async updateStatus(
     @Param("id") id: string,
     @CurrentUser() user: AuthenticatedUser,
