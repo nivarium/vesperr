@@ -21,7 +21,7 @@ CREATE TABLE `website_domains` (
   `verified_at` datetime,
   `created_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `website_domains_hostname_unique` (`hostname`),
+  KEY `website_domains_hostname_idx` (`hostname`),
   KEY `website_domains_website_id_idx` (`website_id`),
   CONSTRAINT `website_domains_website_fk` FOREIGN KEY (`website_id`) REFERENCES `websites` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
