@@ -20,7 +20,7 @@ export const users = mysqlTable("users", {
 }));
 
 export const userCredentials = mysqlTable("user_credentials", {
-  userId: varchar("user_id", { length: 36 }).primaryKey(),
+  userId: varchar("user_id", { length: 36 }).primaryKey().references(() => users.id, { onDelete: "cascade" }),
   passwordHash: varchar("password_hash", { length: 255 }).notNull(),
   passwordChangedAt: datetime("password_changed_at").notNull(),
   createdAt: datetime("created_at").notNull(),
@@ -29,7 +29,7 @@ export const userCredentials = mysqlTable("user_credentials", {
 
 export const sessions = mysqlTable("sessions", {
   id: varchar("id", { length: 36 }).primaryKey(),
-  userId: varchar("user_id", { length: 36 }).notNull(),
+  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
   sessionType: varchar("session_type", { length: 24 }).notNull(),
   tokenHash: varchar("token_hash", { length: 64 }).notNull(),
   expiresAt: datetime("expires_at").notNull(),
@@ -55,8 +55,8 @@ export const businesses = mysqlTable("businesses", {
 
 export const businessMemberships = mysqlTable("business_memberships", {
   id: varchar("id", { length: 36 }).primaryKey(),
-  businessId: varchar("business_id", { length: 36 }).notNull(),
-  userId: varchar("user_id", { length: 36 }).notNull(),
+  businessId: varchar("business_id", { length: 36 }).notNull().references(() => businesses.id, { onDelete: "cascade" }),
+  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
   role: varchar("role", { length: 32 }).notNull(),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: datetime("created_at").notNull()
