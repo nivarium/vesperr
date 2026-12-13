@@ -3,6 +3,9 @@ import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { FastifyAdapter, NestFastifyApplication } from "@nestjs/platform-fastify";
 import { AppModule } from "./modules/app.module";
+import { and, eq } from "drizzle-orm";
+import { DatabaseService } from "./database/database.service";
+import { websiteDomains, websites } from "./database/schema";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
@@ -11,8 +14,38 @@ async function bootstrap() {
   );
 
   app.setGlobalPrefix("api/v1");
+  const database = app.get(DatabaseService);
+  const appOrigin = process.env.APP_URL ?? "http://localhost:3000";
   app.enableCors({
-    origin: process.env.APP_URL ?? "http://localhost:3000",
+    origin: (origin, callback) => {
+      if (!origin || origin === appOrigin) {
+        callback(null, origin === appOrigin);
+        return;
+      }
+      let hostname: string;
+      try {
+        const parsed = new URL(origin);
+        if (parsed.protocol !== "https:" && parsed.hostname !== "localhost") {
+          callback(null, false);
+          return;
+        }
+        hostname = parsed.hostname.toLowerCase();
+      } catch {
+        callback(null, false);
+        return;
+      }
+      void database.db.select({ id: websiteDomains.id })
+        .from(websiteDomains)
+        .innerJoin(websites, eq(websiteDomains.websiteId, websites.id))
+        .where(and(
+          eq(websiteDomains.hostname, hostname),
+          eq(websiteDomains.verificationStatus, "verified"),
+          eq(websites.status, "approved")
+        ))
+        .limit(1)
+        .then((rows) => callback(null, rows.length > 0))
+        .catch((error: Error) => callback(error, false));
+    },
     credentials: true,
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "Idempotency-Key"]
