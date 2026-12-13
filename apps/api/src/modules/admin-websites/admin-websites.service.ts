@@ -42,8 +42,11 @@ export class AdminWebsitesService {
     const now = new Date();
     const nextStatus = input.decision === "approve" ? "approved" : "rejected";
     await this.database.db.transaction(async (tx) => {
-      await tx.update(websites).set({ status: nextStatus, updatedAt: now })
+      const [updateResult] = await tx.update(websites).set({ status: nextStatus, updatedAt: now })
         .where(and(eq(websites.id, input.websiteId), eq(websites.status, "pending_review")));
+      if (Number((updateResult as { affectedRows?: number }).affectedRows ?? 0) !== 1) {
+        throw new BadRequestException("This website was changed by another reviewer. Refresh and try again.");
+      }
       await tx.insert(adminActions).values({
         id: randomUUID(),
         actorUserId: input.actorId,
