@@ -5,8 +5,7 @@
     "jsx": "preserve",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "plugins": [{ "name": "next" },
-    ],
+    "plugins": [{ "name": "next" }],
     "allowJs": true,
     "incremental": true
   },
