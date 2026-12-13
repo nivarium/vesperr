@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { DatabaseService } from "../../database/database.service";
 import { businessMemberships, websiteDomains, websites, widgetConfigs } from "../../database/schema";
 
-type WidgetUpdate = Partial<{
+export type WidgetUpdate = Partial<{
   isEnabled: boolean;
   primaryColor: string;
   position: "left" | "right";
