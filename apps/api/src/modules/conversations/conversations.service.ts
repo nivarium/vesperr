@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException, TooManyRequestsException } from "@nestjs/common";
+import { BadRequestException, HttpException, Injectable, NotFoundException } from "@nestjs/common";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, lt, sql } from "drizzle-orm";
 import { DatabaseService } from "../../database/database.service";
@@ -334,7 +334,7 @@ export class ConversationsService {
         .where(lt(publicWidgetRateLimits.expiresAt, now));
     }
     if (!counter || counter.hits > maximum) {
-      throw new TooManyRequestsException("Too many widget requests. Please try again shortly.");
+      throw new HttpException("Too many widget requests. Please try again shortly.", 429);
     }
   }
 
