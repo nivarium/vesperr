@@ -8,6 +8,7 @@ import { AdminWebsitesModule } from "./admin-websites/admin-websites.module";
 import { AuthModule } from "./auth/auth.module";
 import { HealthModule } from "./health/health.module";
 import { WebsitesModule } from "./websites/websites.module";
+import { WidgetModule } from "./widget/widget.module";
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { WebsitesModule } from "./websites/websites.module";
     AdminApplicationsModule,
     AdminWebsitesModule,
     WebsitesModule,
+    WidgetModule,
     HealthModule
   ]
 })
