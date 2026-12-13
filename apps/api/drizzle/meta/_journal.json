@@ -8,6 +8,13 @@
       "when": 1797201000000,
       "tag": "0000_initial_identity_tenancy",
       "breakpoints": false
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1797204600000,
+      "tag": "0001_applications",
+      "breakpoints": false
     }
   ]
 }
