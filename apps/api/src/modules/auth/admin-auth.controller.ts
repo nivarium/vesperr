@@ -1,6 +1,6 @@
-import { Body, Controller, Post, Res } from "@nestjs/common";
+import { Body, Controller, Post, Req, Res, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { FastifyReply } from "fastify";
+import { FastifyReply, FastifyRequest } from "fastify";
 import { AuthService } from "./auth.service";
 
 type AdminLoginBody = { email?: unknown; password?: unknown };
@@ -14,7 +14,7 @@ export class AdminAuthController {
     if (typeof body?.email !== "string" ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email) ||
       typeof body.password !== "string" || body.password.length < 1 || body.password.length > 1024) {
-      return reply.code(401).send({
+      throw new UnauthorizedException({
         error: { code: "INVALID_CREDENTIALS", message: "Email or password is incorrect." }
       });
     }
@@ -24,9 +24,12 @@ export class AdminAuthController {
   }
 
   @Post("logout")
-  async logout(@Body() _body: unknown, @Res({ passthrough: true }) reply: FastifyReply) {
-    // Admin session revocation is handled by the dedicated guard/session endpoint added next.
+  async logout(@Req() request: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
     const cookieName = this.config.get<string>("ADMIN_SESSION_COOKIE_NAME") ?? "vesper_admin_session";
+    const prefix = `${cookieName}=`;
+    const token = (request.headers.cookie ?? "").split(";").map((part) => part.trim())
+      .find((part) => part.startsWith(prefix))?.slice(prefix.length);
+    await this.auth.logout(token);
     const secure = this.config.get<string>("NODE_ENV") === "production" ? "; Secure" : "";
     reply.header("Set-Cookie", `${cookieName}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}`);
     return { data: { success: true } };
