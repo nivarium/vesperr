@@ -174,6 +174,6 @@ export const websiteDomains = mysqlTable("website_domains", {
   verifiedAt: datetime("verified_at"),
   createdAt: datetime("created_at").notNull()
 }, (table) => ({
-  hostnameUnique: uniqueIndex("website_domains_hostname_unique").on(table.hostname),
+  hostnameIndex: index("website_domains_hostname_idx").on(table.hostname),
   websiteIndex: index("website_domains_website_id_idx").on(table.websiteId)
 }));
