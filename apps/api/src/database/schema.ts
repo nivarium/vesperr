@@ -116,3 +116,37 @@ export const applicationCreationLinks = mysqlTable("application_creation_links",
   tokenUnique: uniqueIndex("application_creation_links_token_unique").on(table.tokenHash),
   applicationIndex: index("application_creation_links_application_id_idx").on(table.applicationId)
 }));
+
+
+export const adminRoles = mysqlTable("admin_roles", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  key: varchar("key", { length: 64 }).notNull(),
+  name: varchar("name", { length: 120 }).notNull(),
+  createdAt: datetime("created_at").notNull()
+}, (table) => ({
+  keyUnique: uniqueIndex("admin_roles_key_unique").on(table.key)
+}));
+
+export const adminUserRoles = mysqlTable("admin_user_roles", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  userId: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+  roleId: varchar("role_id", { length: 36 }).notNull().references(() => adminRoles.id, { onDelete: "cascade" }),
+  grantedBy: varchar("granted_by", { length: 36 }).references(() => users.id),
+  createdAt: datetime("created_at").notNull()
+}, (table) => ({
+  userRoleUnique: uniqueIndex("admin_user_roles_user_role_unique").on(table.userId, table.roleId),
+  userIndex: index("admin_user_roles_user_id_idx").on(table.userId)
+}));
+
+export const adminActions = mysqlTable("admin_actions", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  actorUserId: varchar("actor_user_id", { length: 36 }).notNull().references(() => users.id),
+  action: varchar("action", { length: 100 }).notNull(),
+  targetType: varchar("target_type", { length: 64 }).notNull(),
+  targetId: varchar("target_id", { length: 36 }).notNull(),
+  metadata: varchar("metadata", { length: 4000 }),
+  createdAt: datetime("created_at").notNull()
+}, (table) => ({
+  actorIndex: index("admin_actions_actor_idx").on(table.actorUserId),
+  targetIndex: index("admin_actions_target_idx").on(table.targetType, table.targetId)
+}));
